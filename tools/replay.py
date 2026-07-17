@@ -70,6 +70,24 @@ class Flight:
     def duration(self) -> float:
         return float(self.t[-1] - self.t[0]) if len(self.t) > 1 else 0.0
 
+    def trimmed(self, margin_s: float) -> Flight:
+        """Drop `margin_s` seconds at both ends (mission-phase gating).
+
+        Spin-up and touchdown transients are *expected* one-off dynamics, not
+        anomalies worth alarming on; a real deployment would gate on flight
+        phase (arming state + altitude). Keeping them out of both training
+        and replay keeps the monitored envelope consistent.
+        """
+        if margin_s <= 0.0 or self.duration <= 2.0 * margin_s + 1.0:
+            return self
+        mask = (self.t >= self.t[0] + margin_s) & (self.t <= self.t[-1] - margin_s)
+        return Flight(
+            t=self.t[mask],
+            streams={k: v[mask] for k, v in self.streams.items()},
+            rate_hz=self.rate_hz,
+            source=self.source,
+        )
+
 
 @dataclass
 class Fault:
@@ -330,9 +348,10 @@ def apply_fault(flight: Flight, f: Fault, rng: np.random.Generator) -> None:
     env = _fault_env(t, f) * f.severity
     if f.kind == "vib":
         # Motor imbalance / prop damage: broadband vibration + rate jitter,
-        # motors work slightly differentially.
+        # motors work slightly differentially. Damaged props typically raise
+        # vibration metrics by high single-digit factors, not percentages.
         for name in ("vib_x", "vib_y", "vib_z"):
-            s[name] *= 1.0 + 4.0 * env
+            s[name] *= 1.0 + 6.0 * env
         for name in ("roll_rate", "pitch_rate"):
             s[name] += env * rng.normal(0, 0.05, len(t))
         wob = env * 25.0 * np.sin(2 * np.pi * 1.7 * t)
@@ -368,11 +387,11 @@ def default_faults(flight: Flight, rng: np.random.Generator) -> list[Fault]:
     needs an example the detectors are *allowed* to miss."""
     t0, dur = float(flight.t[0]), flight.duration
     plan: list[tuple[str, float, float]] = []
-    if dur >= 180:
-        plan = [("vib", 0.22, 1.0), ("batt_sag", 0.42, 1.0),
-                ("osc", 0.62, 1.0), ("batt_sag", 0.82, 0.35)]
+    if dur >= 240:
+        plan = [("vib", 0.18, 1.0), ("batt_sag", 0.38, 1.0),
+                ("osc", 0.58, 1.0), ("batt_sag", 0.80, 0.35)]
     elif dur >= 120:
-        plan = [("vib", 0.25, 1.0), ("osc", 0.55, 1.0), ("batt_sag", 0.80, 0.35)]
+        plan = [("vib", 0.25, 1.0), ("batt_sag", 0.50, 1.0), ("osc", 0.75, 1.0)]
     else:
         plan = [("vib", 0.30, 1.0), ("osc", 0.65, 1.0)]
     faults = []
@@ -472,6 +491,9 @@ def main() -> None:
     ap.add_argument("--labels-out", type=Path, help="write applied fault labels (JSON)")
     ap.add_argument("--no-trim", action="store_true",
                     help="do not trim the log to its longest armed span")
+    ap.add_argument("--trim-margin", type=float, default=30.0,
+                    help="seconds cut from both ends of the flight "
+                         "(mission-phase gating; 0 disables)")
     args = ap.parse_args()
 
     if args.speed < 0:
@@ -480,6 +502,7 @@ def main() -> None:
         flight = synth_flight(args.synth, args.rate, args.seed)
     else:
         flight = load_ulog(args.log, args.rate, trim_armed=not args.no_trim)
+    flight = flight.trimmed(args.trim_margin)
     print(f"replay: {flight.source}: {flight.duration:.1f}s at {flight.rate_hz:g} Hz "
           f"({len(flight.t)} ticks), speed x{args.speed:g}", file=sys.stderr)
 

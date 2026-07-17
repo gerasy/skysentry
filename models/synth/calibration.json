@@ -1,0 +1,27 @@
+{
+  "iforest": {
+    "detector": "iforest",
+    "threshold": 0.5807207220383832,
+    "method": "quantile",
+    "alpha_requested": 0.0004444444444444192,
+    "alpha_effective": 0.00041718815185648727,
+    "fp_upper_95": 0.0012520868113522537,
+    "n_val": 2396,
+    "val_exceedances": 0
+  },
+  "ae": {
+    "detector": "lstm_ae",
+    "threshold": 0.8138828277587891,
+    "method": "quantile",
+    "alpha_requested": 0.0004444444444444192,
+    "alpha_effective": 0.00041718815185648727,
+    "fp_upper_95": 0.0012520868113522537,
+    "n_val": 2396,
+    "val_exceedances": 0
+  },
+  "windows_per_hour": 2250.000000000128,
+  "alpha_total": 0.0008888888888888384,
+  "persistence_open": 2,
+  "val_events": 0,
+  "n_val_needed": 2250
+}

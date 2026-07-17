@@ -86,6 +86,7 @@ impl EventTracker {
 
     fn open(&mut self) -> Transition {
         let first = &self.pending[0];
+        let trigger = self.pending.last().expect("pending is non-empty");
         let mut event = pb::AnomalyEvent {
             id: self.next_id,
             t_start: first.t_start,
@@ -94,6 +95,9 @@ impl EventTracker {
             peak_if: 0.0,
             peak_ae: 0.0,
             windows: 0,
+            // The alarm exists only once the k-th consecutive window is
+            // scored; that window's t_end is when an operator could know.
+            alarm_t: trigger.t_end,
         };
         self.next_id += 1;
         self.total += 1;
@@ -203,6 +207,8 @@ mod tests {
         assert!((e.t_start - 1.0).abs() < 1e-9);
         assert!((e.t_end - (3.0 + 6.4)).abs() < 1e-9);
         assert!((e.peak_if - 0.9).abs() < 1e-9);
+        // ... but the alarm time is the k-th window's t_end (k = 2 here).
+        assert!((e.alarm_t - (2.0 + 6.4)).abs() < 1e-9);
     }
 
     #[test]

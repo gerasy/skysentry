@@ -63,12 +63,15 @@ message WindowScore {
 // (k consecutive flagged to open, m consecutive clean to close).
 message AnomalyEvent {
   uint64 id = 1;
-  double t_start = 2;
+  double t_start = 2;  // t_start of the first flagged window (reaches back one window)
   double t_end = 3;    // == last flagged window t_end; updated while open
   bool open = 4;
   double peak_if = 5;
   double peak_ae = 6;
   uint32 windows = 7;  // number of flagged windows in the event
+  // Flight time at which the alarm actually fired: t_end of the window that
+  // satisfied the persistence rule. Alarm latency = alarm_t - fault onset.
+  double alarm_t = 8;
 }
 
 // Service counters. Everything bounded or monotonic; suitable for scraping.

@@ -1,0 +1,65 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "skysentry-ml"
+version = "0.1.0"
+description = "Windowed anomaly detection for drone telemetry: features, detectors, calibration, PyO3 bridge"
+requires-python = ">=3.13"
+license = "MIT"
+# Exact pins: this package is deployed as part of one application (embedded in
+# skysentry-core via PyO3), not consumed as a library. Reproducibility wins.
+dependencies = [
+    "numpy==2.5.1",
+    "scikit-learn==1.9.0",
+    "torch==2.13.0",
+    "joblib==1.5.3",
+    "protobuf==5.29.5",
+]
+
+[project.optional-dependencies]
+# Used by tools/replay.py and tools/get_data.sh consumers; kept out of the
+# core runtime deps so the scorer footprint stays minimal.
+replay = [
+    "pyulog==1.2.3",
+    "pymavlink==2.4.49",
+]
+dev = [
+    "pytest==9.1.1",
+    "mypy==2.3.0",
+    "ruff==0.15.22",
+]
+
+[project.scripts]
+skysentry-train = "skysentry_ml.train:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+skysentry_ml = ["py.typed", "gen/**/*.pyi"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+files = ["src/skysentry_ml", "tests"]
+# Generated protobuf code is checked by its own .pyi stubs, not linted.
+[[tool.mypy.overrides]]
+module = "skysentry_ml.gen.*"
+ignore_errors = true
+[[tool.mypy.overrides]]
+module = ["sklearn.*", "joblib.*", "google.protobuf.*"]
+ignore_missing_imports = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+extend-exclude = ["src/skysentry_ml/gen"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
