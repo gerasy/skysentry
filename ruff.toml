@@ -1,0 +1,10 @@
+# One lint configuration for ml/ and tools/.
+line-length = 100
+target-version = "py313"
+extend-exclude = ["ml/src/skysentry_ml/gen"]
+
+[lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
+
+[lint.isort]
+known-first-party = ["skysentry_ml"]

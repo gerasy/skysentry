@@ -44,6 +44,7 @@ impl ScoreError {
     }
 }
 
+#[derive(Debug)]
 pub struct PyScorer {
     scorer: Py<PyAny>,
 }

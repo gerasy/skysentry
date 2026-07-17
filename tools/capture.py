@@ -17,6 +17,7 @@ import time
 from pathlib import Path
 
 import _proc
+
 from skysentry_ml.gen.skysentry.v1 import telemetry_pb2 as pb
 
 

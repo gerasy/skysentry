@@ -64,10 +64,10 @@ class Scorer:
 
         from skysentry_ml import detectors, features
 
-        window = np.asarray(values, dtype=np.float32)
-        if rows * cols != window.size:
-            raise ValueError(f"shape mismatch: {rows}x{cols} != {window.size}")
-        window = window.reshape(rows, cols)
+        flat = np.asarray(values, dtype=np.float32)
+        if rows * cols != flat.size:
+            raise ValueError(f"shape mismatch: {rows}x{cols} != {flat.size}")
+        window = flat.reshape(rows, cols)
         feats = features.extract_features(window)
         if_score = float(detectors.iforest_scores(self._iforest, feats[None])[0])
         standardized = features.standardize(window, self._channel_stds)

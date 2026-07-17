@@ -43,23 +43,10 @@ skysentry_ml = ["py.typed", "gen/**/*.pyi"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+filterwarnings = [
+    # joblib 1.5.x still assigns array.shape directly; not our code.
+    "ignore:Setting the shape on a NumPy array has been deprecated:DeprecationWarning",
+]
 
-[tool.mypy]
-python_version = "3.13"
-strict = true
-files = ["src/skysentry_ml", "tests"]
-# Generated protobuf code is checked by its own .pyi stubs, not linted.
-[[tool.mypy.overrides]]
-module = "skysentry_ml.gen.*"
-ignore_errors = true
-[[tool.mypy.overrides]]
-module = ["sklearn.*", "joblib.*", "google.protobuf.*"]
-ignore_missing_imports = true
-
-[tool.ruff]
-line-length = 100
-target-version = "py313"
-extend-exclude = ["src/skysentry_ml/gen"]
-
-[tool.ruff.lint]
-select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
+# mypy and ruff are configured at the repository root (mypy.ini, ruff.toml)
+# so one configuration covers ml/ and tools/ alike.

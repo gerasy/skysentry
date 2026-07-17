@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 import _proc
+
 from skysentry_ml.gen.skysentry.v1 import telemetry_pb2 as pb
 
 # Attribution window around a fault segment. Effects trail the fault by up to

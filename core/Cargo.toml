@@ -34,3 +34,6 @@ unsafe_code = "forbid"
 
 [profile.release]
 debug = true # keep symbols; this is a demo service, profiling beats 2 MB saved
+
+[dev-dependencies]
+bytes = "1.12.1"

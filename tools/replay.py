@@ -30,7 +30,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import math
 import os
 import sys
 import time
@@ -42,7 +41,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 os.environ.setdefault("MAVLINK20", "1")  # must be set before importing mavutil
-from pymavlink import mavutil  # noqa: E402
+from pymavlink import mavutil
 
 F64 = NDArray[np.float64]
 
