@@ -1,0 +1,91 @@
+// SkySentry wire schema.
+//
+// One .proto is the single source of truth for both sides of the system:
+//   - Rust (prost, generated at build time in core/build.rs)
+//   - Python (protoc --python_out, generated files committed under ml/src/skysentry_ml/gen/)
+//
+// Two uses:
+//   1. Window records dumped to disk by skysentry-core (length-delimited, varint-prefixed)
+//      and consumed by the Python training pipeline. Training data therefore flows through
+//      the exact same ingest/fusion/windowing code as live scoring - no train/serve skew.
+//   2. HTTP API responses (Twirp-style: plain HTTP POST/GET carrying protobuf bodies).
+
+syntax = "proto3";
+
+package skysentry.v1;
+
+// Fused telemetry channels, in canonical order. This enum defines the column
+// order of every Window: values[row * cols + Channel].
+//
+// Absolute yaw and absolute position are deliberately excluded: heading wraps
+// and NED position is flight-specific, neither is anomaly-relevant here.
+// Velocities, rates and within-window shape carry the signal.
+enum Channel {
+  CHANNEL_ROLL = 0;          // rad
+  CHANNEL_PITCH = 1;         // rad
+  CHANNEL_ROLL_RATE = 2;     // rad/s
+  CHANNEL_PITCH_RATE = 3;    // rad/s
+  CHANNEL_YAW_RATE = 4;      // rad/s
+  CHANNEL_VX = 5;            // m/s, NED north
+  CHANNEL_VY = 6;            // m/s, NED east
+  CHANNEL_VZ = 7;            // m/s, NED down (positive = descending)
+  CHANNEL_BATT_V = 8;        // V
+  CHANNEL_BATT_A = 9;        // A
+  CHANNEL_VIB_X = 10;        // m/s^2, accel std over ~0.5 s
+  CHANNEL_VIB_Y = 11;        // m/s^2
+  CHANNEL_VIB_Z = 12;        // m/s^2
+  CHANNEL_MOTOR_MEAN = 13;   // mean of motor outputs 1-4 (PWM us or normalized)
+  CHANNEL_MOTOR_SPREAD = 14; // max - min of motor outputs 1-4
+}
+
+// A rolling window snapshot: `rows` fused frames x `cols` channels, row-major.
+// Frames are sampled at the ATTITUDE message rate (~10 Hz after replay pacing).
+message Window {
+  uint64 seq = 1;      // monotonically increasing snapshot counter
+  double t_start = 2;  // flight time of first frame, seconds (from time_boot_ms)
+  double t_end = 3;    // flight time of last frame, seconds
+  uint32 rows = 4;
+  uint32 cols = 5;
+  repeated float values = 6 [packed = true];
+}
+
+// Per-window scores as returned by the Python scorer across the PyO3 boundary.
+message WindowScore {
+  uint64 seq = 1;
+  double t_start = 2;
+  double t_end = 3;
+  double if_score = 4;  // IsolationForest anomaly score (higher = more anomalous)
+  double ae_score = 5;  // LSTM autoencoder reconstruction error (higher = worse)
+  bool flagged = 6;     // either detector above its calibrated threshold
+}
+
+// A contiguous run of flagged windows, opened/closed by the persistence rule
+// (k consecutive flagged to open, m consecutive clean to close).
+message AnomalyEvent {
+  uint64 id = 1;
+  double t_start = 2;
+  double t_end = 3;    // == last flagged window t_end; updated while open
+  bool open = 4;
+  double peak_if = 5;
+  double peak_ae = 6;
+  uint32 windows = 7;  // number of flagged windows in the event
+}
+
+// Service counters. Everything bounded or monotonic; suitable for scraping.
+message Status {
+  uint64 packets = 1;        // UDP datagrams received
+  uint64 parse_errors = 2;   // MAVLink frames that failed to parse
+  uint64 frames = 3;         // fused frames produced
+  uint64 windows_scored = 4;
+  uint64 windows_skipped = 5; // dropped by the latest-window mailbox (backpressure)
+  uint64 events_total = 6;
+  uint64 events_open = 7;
+  double last_frame_t = 8;   // flight time of most recent frame
+}
+
+// Response of GET /api/v1/events.
+message EventLog {
+  Status status = 1;
+  repeated AnomalyEvent events = 2;       // bounded ring, oldest dropped first
+  repeated WindowScore recent_scores = 3; // bounded tail of recent window scores
+}
