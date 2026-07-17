@@ -81,6 +81,7 @@ message Status {
   uint64 events_total = 6;
   uint64 events_open = 7;
   double last_frame_t = 8;   // flight time of most recent frame
+  uint64 score_errors = 9;   // scorer calls that raised across the PyO3 boundary
 }
 
 // Response of GET /api/v1/events.

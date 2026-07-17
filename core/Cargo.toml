@@ -1,0 +1,36 @@
+[package]
+name = "skysentry-core"
+version = "0.1.0"
+edition = "2024"
+description = "Telemetry ingest service: MAVLink/UDP in, windowed PyO3 anomaly scoring out"
+license = "MIT"
+
+[dependencies]
+axum = "0.8.9"
+clap = { version = "4.6.2", features = ["derive"] }
+mavlink = { version = "0.18.0", default-features = false, features = [
+    "std",
+    "transport-udp",
+    "dialect-common",
+] }
+prost = "0.14.4"
+pyo3 = { version = "0.29.0", features = ["auto-initialize"] }
+tokio = { version = "1.53.0", features = [
+    "rt-multi-thread",
+    "net",
+    "sync",
+    "signal",
+    "time",
+    "macros",
+] }
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+
+[build-dependencies]
+prost-build = "0.14.4"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[profile.release]
+debug = true # keep symbols; this is a demo service, profiling beats 2 MB saved
