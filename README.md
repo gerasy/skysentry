@@ -22,7 +22,16 @@ measured, not vibes.
 precision 5/5 = 1.00   recall 3/3 = 1.00   median latency +5.2s
 service: packets=4443 frames=1530 scored=92 skipped=0 parse_errors=0 score_errors=0
 ```
-*(`make demo`: faults injected into a held-out real flight the models never saw.)*
+*(`make demo`: faults injected into a held-out real flight the models never
+saw. Small evaluation set - one flight, 3 injected faults, 5 events - and the
+faults are synthetic, injected at known times, so read this as "the pipeline
+works end to end and the numbers are computed honestly", not as a
+generalization estimate. See [Limitations](#limitations-and-what-id-do-next).)*
+
+**What this demonstrates:** an edge-ML path owned end to end - binary protocol
+ingest, a bounded-memory streaming service in Rust, an in-process Rust/Python
+boundary via PyO3, and detector thresholds derived from a stated false-alarm
+budget instead of picked by eye.
 
 Everything runs locally and offline after a one-time setup. No cloud, no
 containers, no GPU.
@@ -80,7 +89,8 @@ make train-synth && make demo-synth
 `make demo SPEED=1` paces the replay in real time; the default is 10x.
 Timestamps are flight time, so the evaluation is speed-independent.
 
-Poke the API while a demo runs:
+Poke the API while a demo runs. The orchestrator picks a free port and the
+service logs it at startup (`http api on http://127.0.0.1:<port>`):
 
 ```sh
 curl -s localhost:<port>/api/v1/events | protoc --decode skysentry.v1.EventLog -I proto proto/skysentry/v1/telemetry.proto
